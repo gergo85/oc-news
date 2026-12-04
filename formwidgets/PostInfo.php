@@ -3,7 +3,7 @@
 use Backend\Classes\FormField;
 use Backend\Classes\FormWidgetBase;
 use Request;
-use App;
+use Indikator\News\Classes\CmsHelper;
 use Indikator\News\Models\Posts;
 
 class PostInfo extends FormWidgetBase
@@ -24,7 +24,7 @@ class PostInfo extends FormWidgetBase
 
         $this->vars['statistics'] = $newsInfo->statistics;
         $this->vars['updated_at'] = $newsInfo->updated_at
-            ? $newsInfo->updated_at->locale(App::getLocale())->isoFormat('LLL')
+            ? CmsHelper::formatDateTime($newsInfo->updated_at)
             : null;
     }
 

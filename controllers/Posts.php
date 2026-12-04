@@ -8,6 +8,7 @@ use File;
 use Mail;
 use Request;
 use Indikator\News\Models\Posts as Item;
+use Indikator\News\Classes\CmsHelper;
 use Indikator\News\Classes\NewsSender;
 use Carbon\Carbon;
 use Flash;
@@ -226,8 +227,8 @@ class Posts extends Controller
         $this->vars['post'] = $post = Item::whereId(post('id'))->first();
         $locale = App::getLocale();
         $noData = '<em>'.e(trans('indikator.news::lang.form.no_data')).'</em>';
-        $this->vars['last_send_at'] = $post->last_send_at ? $post->last_send_at->locale($locale)->isoFormat('LLL') : $noData;
-        $this->vars['published_at'] = $post->published_at ? $post->published_at->locale($locale)->isoFormat('LLL') : $noData;
+        $this->vars['last_send_at'] = $post->last_send_at ? CmsHelper::formatDateTime($post->last_send_at, $locale) : $noData;
+        $this->vars['published_at'] = $post->published_at ? CmsHelper::formatDateTime($post->published_at, $locale) : $noData;
 
         return $this->makePartial('show_stat');
     }

@@ -9,6 +9,7 @@ use Indikator\News\Models\Categories as NewsCategories;
 use Indikator\News\Classes\CmsHelper;
 use Db;
 use App;
+use Schema;
 use Str;
 use Url;
 
@@ -247,6 +248,15 @@ class Posts extends Model
      */
     public function next($categoryId = null, $options = [])
     {
+        // A post without a published_at value has no meaningful "next" sibling.
+        // Building the comparison anyway would produce a "where published_at > null"
+        // clause and throw "Illegal operator and value combination." This happens
+        // when a logged-in backend user previews a draft/unpublished post on the
+        // front end, where isPublished() does not require a published_at value.
+        if (empty($this->published_at)) {
+            return null;
+        }
+
         return self::isPublished()
             ->applySibling(['categoryId' => $categoryId])
             ->listFrontEnd($options)
@@ -262,6 +272,12 @@ class Posts extends Model
      */
     public function prev($categoryId = null, $options = [])
     {
+        // See next(): without a published_at value there is no sibling to compare
+        // against, and the null comparison would throw an SQL/operator error.
+        if (empty($this->published_at)) {
+            return null;
+        }
+
         return self::isPublished()
             ->applySibling(['categoryId' => $categoryId, 'direction' => 'previous'])
             ->listFrontEnd($options)
@@ -329,16 +345,61 @@ class Posts extends Model
         }
 
         if ($isTrans) {
-            $current_locale = App::getLocale();
-            $default_locale = Db::table('rainlab_translate_locales')->where('is_default', 1)->value('code');
+            $translatedIds = $this->getTranslatedPostIds();
 
-            if ($current_locale != $default_locale) {
-                $ids = Db::table('rainlab_translate_attributes')->where('model_type', 'Indikator\News\Models\Posts')->where('locale', $current_locale)->where('attribute_data', 'not like', '%"title":""%')->pluck('model_id');
-                $query->whereIn('id', $ids);
+            if ($translatedIds !== null) {
+                $query->whereIn('id', $translatedIds);
             }
         }
 
         return $query->paginate($perPage, ['*'], $pageName, $page);
+    }
+
+    /**
+     * Returns the IDs of posts that have a (non-empty) title translation in the
+     * current locale, so a list can be limited to translated posts.
+     *
+     * Returns null when no filtering should be applied: the current locale is
+     * the default one, no translate plugin is installed, or its tables are
+     * missing. The Post component always requests translated filtering (for the
+     * prev/next navigation), so this must not assume the translate tables exist,
+     * otherwise it throws "Base table or view not found" on sites without a
+     * translate plugin. Supports both RainLab.Translate and Winter.Translate.
+     *
+     * @return \Illuminate\Support\Collection|null
+     */
+    protected function getTranslatedPostIds()
+    {
+        if (!CmsHelper::hasTranslate()) {
+            return null;
+        }
+
+        // Resolve the translate tables for whichever plugin is installed, and
+        // only when they actually exist in the database.
+        $prefix = null;
+        foreach (['rainlab_translate_', 'winter_translate_'] as $candidate) {
+            if (Schema::hasTable($candidate.'locales') && Schema::hasTable($candidate.'attributes')) {
+                $prefix = $candidate;
+                break;
+            }
+        }
+
+        if ($prefix === null) {
+            return null;
+        }
+
+        $currentLocale = App::getLocale();
+        $defaultLocale = Db::table($prefix.'locales')->where('is_default', 1)->value('code');
+
+        if ($currentLocale == $defaultLocale) {
+            return null;
+        }
+
+        return Db::table($prefix.'attributes')
+            ->where('model_type', self::class)
+            ->where('locale', $currentLocale)
+            ->where('attribute_data', 'not like', '%"title":""%')
+            ->pluck('model_id');
     }
 
     public function scopeIsPublished($query)

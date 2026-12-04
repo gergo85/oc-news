@@ -4,6 +4,7 @@ use Backend\Classes\FormField;
 use Backend\Classes\FormWidgetBase;
 use Request;
 use App;
+use Indikator\News\Classes\CmsHelper;
 use Indikator\News\Models\Subscribers;
 
 class SubscriberInfo extends FormWidgetBase
@@ -27,12 +28,12 @@ class SubscriberInfo extends FormWidgetBase
 
         if ($subscriber->registered_at == null) {
             $this->vars['registered_at'] = $subscriber->created_at
-                ? $subscriber->created_at->locale($locale)->isoFormat('LLL')
+                ? CmsHelper::formatDateTime($subscriber->created_at, $locale)
                 : $noData;
             $this->vars['registered_ip'] = $noData;
         }
         else {
-            $this->vars['registered_at'] = $subscriber->registered_at->locale($locale)->isoFormat('LLL');
+            $this->vars['registered_at'] = CmsHelper::formatDateTime($subscriber->registered_at, $locale);
             $this->vars['registered_ip'] = $subscriber->registered_ip;
         }
 
@@ -40,7 +41,7 @@ class SubscriberInfo extends FormWidgetBase
             $this->vars['confirmed_at'] = $this->vars['confirmed_ip'] = $noData;
         }
         else {
-            $this->vars['confirmed_at'] = $subscriber->confirmed_at->locale($locale)->isoFormat('LLL');
+            $this->vars['confirmed_at'] = CmsHelper::formatDateTime($subscriber->confirmed_at, $locale);
             $this->vars['confirmed_ip'] = $subscriber->confirmed_ip;
         }
 
@@ -48,7 +49,7 @@ class SubscriberInfo extends FormWidgetBase
             $this->vars['unsubscribed_at'] = $this->vars['unsubscribed_ip'] = $noData;
         }
         else {
-            $this->vars['unsubscribed_at'] = $subscriber->unsubscribed_at->locale($locale)->isoFormat('LLL');
+            $this->vars['unsubscribed_at'] = CmsHelper::formatDateTime($subscriber->unsubscribed_at, $locale);
             $this->vars['unsubscribed_ip'] = $subscriber->unsubscribed_ip;
         }
     }

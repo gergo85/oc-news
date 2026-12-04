@@ -104,13 +104,16 @@ class Post extends ComponentBase
                     $category = $post->categories->first();
                 }
 
-                $category->translateContext($code);
+                if ($category) {
+                    $category->translateContext($code);
+                }
+
                 $translations[$code] = [
                     'code' => $code,
                     'name' => $locale,
                     'slug' => $post->slug,
                     'url'  => $this->rewriteTranslatablePageUrl([
-                        'category' => $category->slug,
+                        'category' => $category ? $category->slug : null,
                         'slug' => $post->slug
                     ], $code),
                     'title' => $post->title
@@ -132,7 +135,21 @@ class Post extends ComponentBase
 
     protected function rewriteTranslatablePageUrl($params, $locale)
     {
-        $this->page->page->rewriteTranslatablePageUrl($locale);
+        // Older RainLab/Winter.Translate builds expose rewriteTranslatablePageUrl()
+        // on the CMS page object to swap in the locale specific URL pattern. That
+        // method was removed in newer October CMS versions (4.x), where calling it
+        // throws "Call to undefined method ...Builder::rewriteTranslatablePageUrl()".
+        // Call it only when it is actually available, and otherwise fall back to the
+        // current page URL pattern, which is correct when the page has no per-locale
+        // URL override.
+        $page = $this->page;
+
+        if (isset($page->page) && is_object($page->page) && method_exists($page->page, 'rewriteTranslatablePageUrl')) {
+            $page->page->rewriteTranslatablePageUrl($locale);
+        }
+        elseif (is_object($page) && method_exists($page, 'rewriteTranslatablePageUrl')) {
+            $page->rewriteTranslatablePageUrl($locale);
+        }
 
         $router = new \October\Rain\Router\Router;
         $localeUrl = $router->urlFromPattern($locale."/".$this->page->url, $params);

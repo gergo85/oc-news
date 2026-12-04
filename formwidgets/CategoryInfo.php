@@ -3,7 +3,7 @@
 use Backend\Classes\FormField;
 use Backend\Classes\FormWidgetBase;
 use Request;
-use App;
+use Indikator\News\Classes\CmsHelper;
 use Indikator\News\Models\Categories;
 use Indikator\News\Models\Posts;
 use Db;
@@ -28,7 +28,7 @@ class CategoryInfo extends FormWidgetBase
         $this->vars['subscribers'] = Db::table('indikator_news_relations')->where('categories_id', $category->id)->count();
         $this->vars['sort_order']  = $category->sort_order;
         $this->vars['updated_at']  = $category->updated_at
-            ? $category->updated_at->locale(App::getLocale())->isoFormat('LLL')
+            ? CmsHelper::formatDateTime($category->updated_at)
             : null;
     }
 

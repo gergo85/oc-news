@@ -21,6 +21,8 @@ fields:
     tags:
         label: indikator.news::lang.form.tags
         type: taglist
+        mode: string
+        customTags: true
         span: left
 
 tabs:

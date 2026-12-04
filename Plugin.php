@@ -6,6 +6,7 @@ use Backend;
 use BackendAuth;
 use Event;
 use Db;
+use Schema;
 use Config;
 use Indikator\News\Models\Posts;
 use Indikator\News\Models\Categories;
@@ -248,7 +249,7 @@ class Plugin extends PluginBase
                 $form->removeField('slug');
             }
 
-            if ((isset($settings->fields_category) && !$settings->fields_category) || Categories::count() == 0) {
+            if (!Schema::hasTable('indikator_news_posts_categories') || (isset($settings->fields_category) && !$settings->fields_category) || Categories::count() == 0) {
                 $form->removeField('categories');
             }
 
@@ -296,7 +297,7 @@ class Plugin extends PluginBase
                 $list->removeColumn('slug');
             }
 
-            if ((isset($settings->fields_category) && !$settings->fields_category) || Categories::count() == 0) {
+            if (!Schema::hasTable('indikator_news_posts_categories') || (isset($settings->fields_category) && !$settings->fields_category) || Categories::count() == 0) {
                 $list->removeColumn('category');
             }
 
@@ -308,7 +309,7 @@ class Plugin extends PluginBase
                 $list->removeColumn('user');
             }
 
-            if (Posts::where('tags', '!=', '')->count() == 0) {
+            if (!Schema::hasColumn('indikator_news_posts', 'tags') || Posts::where('tags', '!=', '')->count() == 0) {
                 $list->removeColumn('tags');
             }
         });

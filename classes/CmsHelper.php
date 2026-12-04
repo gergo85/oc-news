@@ -1,9 +1,47 @@
 <?php namespace Indikator\News\Classes;
 
+use App;
 use System\Classes\PluginManager;
 
 class CmsHelper
 {
+    /**
+     * Format a date using the localized long date/time format in a way that is
+     * safe across platforms and versions.
+     *
+     * Carbon 2+ (October CMS 1.1+, Winter CMS) provides locale()->isoFormat().
+     * Carbon 1.x (shipped with October CMS 1.0 and older builds) does not, so
+     * calling it throws "Method locale does not exist." There we fall back to a
+     * plain, locale-independent format instead of crashing the backend.
+     *
+     * @param mixed       $date    A Carbon/DateTime instance or null
+     * @param string|null $locale  Locale code, defaults to the active locale
+     * @param string      $default Returned when $date is empty
+     * @return string
+     */
+    public static function formatDateTime($date, $locale = null, $default = '')
+    {
+        if (empty($date)) {
+            return $default;
+        }
+
+        if (is_object($date) && method_exists($date, 'isoFormat')) {
+            $locale = $locale ?: App::getLocale();
+
+            if (method_exists($date, 'locale')) {
+                return $date->locale($locale)->isoFormat('LLL');
+            }
+
+            return $date->isoFormat('LLL');
+        }
+
+        if (is_object($date) && method_exists($date, 'format')) {
+            return $date->format('Y-m-d H:i');
+        }
+
+        return (string) $date;
+    }
+
     /**
      * Detect if Winter CMS is being used
      * 

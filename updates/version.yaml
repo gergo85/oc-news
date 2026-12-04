@@ -155,3 +155,11 @@
     - Added categories column support for subscriber CSV import.
     - Added selectable category ordering to the Categories component.
 1.16.1: Fixed Composer packaging so the version is derived from the git tag.
+1.17.0:
+    - Fixed the translated news detail page returning an HTTP 500 error on October CMS 4.4.
+    - Fixed adding new tags to a post on October CMS 4.
+    - Fixed the "Method locale does not exist" backend error on older platforms (Carbon 1.x).
+    - Fixed the "Illegal operator" error on the post page when previewing a post without a publish date.
+    - Fixed the missing translate table error on sites without RainLab/Winter Translate.
+    - Fixed the plugin update failing on MariaDB by using raw column-type migrations.
+    - Hardened the backend post list and form against previously interrupted updates.
